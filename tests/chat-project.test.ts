@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   chatFolderFor,
+  chatNoteFor,
   HERMES_SLUG_FOR_VAULT_FOLDER,
   hermesSlugFor,
   type ProjectFolder,
@@ -87,7 +88,9 @@ describe("chatFolderFor", () => {
 describe("capture drafts in Ideas/Inbox name their project in their own frontmatter", () => {
   const DRAFT = "Ideas/Inbox/20261026-0900-isolate-tick-lock-in-tests.md";
   const draftText = (project: string) => (p: string) =>
-    p === DRAFT ? `---\ntitle: x\nproject: ${project}\nrequest: draft\n---\n## What\nx\n` : undefined;
+    p === DRAFT
+      ? `---\ntitle: x\nproject: ${project}\nrequest: draft\n---\n## What\nx\n`
+      : undefined;
 
   it("reads the draft's project from its own frontmatter", () => {
     expect(projectSlugForNote(DRAFT, NO_IDEA, draftText("factory"))).toBe("factory");
@@ -106,8 +109,12 @@ describe("capture drafts in Ideas/Inbox name their project in their own frontmat
   });
 
   it("does not treat a nested Inbox note or an archived one as a draft", () => {
-    expect(projectSlugForNote("Ideas/Inbox/_archive/x.md", NO_IDEA, draftText("factory"))).toBeUndefined();
-    expect(projectSlugForNote("Ideas/Inbox/sub/x.md", NO_IDEA, draftText("factory"))).toBeUndefined();
+    expect(
+      projectSlugForNote("Ideas/Inbox/_archive/x.md", NO_IDEA, draftText("factory")),
+    ).toBeUndefined();
+    expect(
+      projectSlugForNote("Ideas/Inbox/sub/x.md", NO_IDEA, draftText("factory")),
+    ).toBeUndefined();
   });
 
   it("an unknown draft project still falls back to the vault (no folder for that slug)", () => {
@@ -127,5 +134,27 @@ describe("vault folder to Hermes project slug", () => {
     expect(hermesSlugFor("mini")).toBeUndefined();
     expect(hermesSlugFor("nope")).toBeUndefined();
     expect(HERMES_SLUG_FOR_VAULT_FOLDER.size).toBe(4);
+  });
+});
+
+describe("chatNoteFor", () => {
+  it("prefers the note the caller names (a card's own note) over the open note", () => {
+    expect(chatNoteFor("Projects/factory/Jobs/j/job.md", "Projects/ttm/Inbox/n.md")).toBe(
+      "Projects/factory/Jobs/j/job.md",
+    );
+  });
+
+  it("falls back to the open note when no note is named, or the name is blank", () => {
+    expect(chatNoteFor(undefined, "Projects/ttm/Inbox/n.md")).toBe("Projects/ttm/Inbox/n.md");
+    expect(chatNoteFor("   ", "Projects/ttm/Inbox/n.md")).toBe("Projects/ttm/Inbox/n.md");
+  });
+
+  it("is undefined when neither a named note nor an open note exists", () => {
+    expect(chatNoteFor(undefined, undefined)).toBeUndefined();
+  });
+
+  it("routes a card chat to the card's project even when another project's note is open", () => {
+    const note = chatNoteFor("Projects/factory/Jobs/j/job.md", "Projects/ttm/Inbox/n.md");
+    expect(chatFolderFor(note, PROJECTS, VAULT, NO_IDEA)).toEqual(FACTORY);
   });
 });

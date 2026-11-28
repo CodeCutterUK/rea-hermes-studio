@@ -13,6 +13,7 @@ import {
 } from "obsidian";
 import {
   chatFolderFor,
+  chatNoteFor,
   hermesSlugFor,
   type ProjectFolder,
   projectSlugForNote,
@@ -720,17 +721,18 @@ export default class HermesStudioPlugin extends Plugin {
   }
 
   /**
-   * Picks the folder the next new chat runs in: the Hermes project for the open note, or the
-   * vault root when the note is not in a project. Never throws; a failed lookup means the vault.
+   * Picks the folder the next new chat runs in: the Hermes project for `notePath` (the card a
+   * caller opens a chat for), else for the open note, or the vault root when the note is not in a
+   * project. Never throws; a failed lookup means the vault.
    */
-  async prepareChatFolder(): Promise<void> {
+  async prepareChatFolder(notePath?: string): Promise<void> {
     const vaultFolder: ProjectFolder = {
       path: this.getVaultBasePath(),
       name: this.app?.vault?.getName?.() || path.basename(this.getVaultBasePath()),
     };
     try {
       this.refreshTrackerFromWorkspace({ silent: true });
-      const relPath = this.noteTracker.current?.relPath;
+      const relPath = chatNoteFor(notePath, this.noteTracker.current?.relPath);
       const lookup = this.projectLookup();
       const readIdeaText = (rel: string) => {
         try {
@@ -740,7 +742,13 @@ export default class HermesStudioPlugin extends Plugin {
         }
       };
       const projects = await this.projectFoldersFor(relPath, readIdeaText, lookup);
-      this.nextChatFolder = chatFolderFor(relPath, projects, vaultFolder, readIdeaText, readIdeaText);
+      this.nextChatFolder = chatFolderFor(
+        relPath,
+        projects,
+        vaultFolder,
+        readIdeaText,
+        readIdeaText,
+      );
     } catch {
       this.nextChatFolder = vaultFolder;
     }
@@ -777,10 +785,10 @@ export default class HermesStudioPlugin extends Plugin {
    * the text is empty or the core is not active. Other plugins call this via
    * `app.plugins.plugins["hermes-studio"].sendPrompt(text)`.
    */
-  async sendPrompt(text: string, opts?: { skills?: string[] }): Promise<boolean> {
+  async sendPrompt(text: string, opts?: { skills?: string[]; notePath?: string }): Promise<boolean> {
     if (!this.core) return false;
-    await this.prepareChatFolder();
-    return this.core.sendPrompt(text, opts);
+    await this.prepareChatFolder(opts?.notePath);
+    return this.core.sendPrompt(text, { skills: opts?.skills });
   }
 
   /**
@@ -789,11 +797,11 @@ export default class HermesStudioPlugin extends Plugin {
    */
   async sendPromptWithId(
     text: string,
-    opts?: { skills?: string[] },
+    opts?: { skills?: string[]; notePath?: string },
   ): Promise<{ sent: boolean; sessionId: string | null }> {
     if (!this.core) return { sent: false, sessionId: null };
-    await this.prepareChatFolder();
-    return this.core.sendPromptWithId(text, opts);
+    await this.prepareChatFolder(opts?.notePath);
+    return this.core.sendPromptWithId(text, { skills: opts?.skills });
   }
 
   /** Reopens a saved chat by session id. Resolves false when it cannot be opened. */

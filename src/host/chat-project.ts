@@ -62,6 +62,16 @@ export function projectSlugForNote(
   return undefined;
 }
 
+// The note a new chat's folder is chosen from. A caller that opens a chat for a specific card names
+// that card's note, so the chat lands in the card's project whatever note is open. Otherwise the
+// open note decides, as before.
+export function chatNoteFor(
+  named: string | undefined,
+  open: string | undefined,
+): string | undefined {
+  return named?.trim() ? named.trim() : open;
+}
+
 // The folder a new chat should use. `projects` maps slug -> primary folder.
 export function chatFolderFor(
   relPath: string | undefined,
