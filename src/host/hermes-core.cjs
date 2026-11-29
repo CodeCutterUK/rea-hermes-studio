@@ -8503,7 +8503,7 @@ var hs = class extends Error {},
         (this._model.meta.connection.state === "idle" &&
           this.ensureSession().catch(() => {}));
     }
-    async send(e, r = [], i = []) {
+    async send(e, r = [], i = [], onActive) {
       let n = e.replace(/\s+$/, "");
       if (!n.trim() || this.turn || this.disposed) return !1;
       let o = this._model.meta.connection.state;
@@ -8570,6 +8570,7 @@ var hs = class extends Error {},
           throw new Error("Hermes restarted");
         ((b.state = "active"), (b.sessionId = v.id), (a = !0));
         this.rememberCurrentSession(!0);
+        onActive?.(v.id);
         let I = i.length ? vu(i, n) : n,
           T = await y.prompt(v.id, Ab(I, r, this._model.meta.mode ?? "default")),
           $ = this.currentTurn(l);
@@ -8805,9 +8806,20 @@ var hs = class extends Error {},
       const prompt = typeof text === "string" ? text : "";
       if (!prompt.trim()) return { sent: false, sessionId: null };
       await this.newChat();
-      const sent = (await this.send(prompt, [], opts?.skills ?? [])) === true;
-      // The chat the prompt went into. Null when nothing was sent (no agent connected).
-      return { sent, sessionId: sent ? (this.session?.id ?? null) : null };
+      // Resolve as soon as the prompt's chat is live, so the caller can save its id before the turn ends.
+      // The turn itself keeps running in the background; its result is not awaited here.
+      return new Promise((resolve) => {
+        let settled = false;
+        const done = (r) => {
+          if (!settled) {
+            settled = true;
+            resolve(r);
+          }
+        };
+        this.send(prompt, [], opts?.skills ?? [], (sessionId) => done({ sent: true, sessionId })).then(
+          (sent) => done({ sent: sent === true, sessionId: null }),
+        ).catch(() => done({ sent: false, sessionId: null }));
+      });
     }
     async contextReport() {
       if (this.turn || this.loading || this.probe || this.disposed) return;

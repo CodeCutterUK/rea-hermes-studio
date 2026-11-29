@@ -727,6 +727,67 @@ rl.on("line", (line) => {
     await core.deactivate();
     fs.rmSync(tmpVault, { recursive: true, force: true });
   });
+
+  it("sendPromptWithId resolves with the new chat's id before the turn finishes", async () => {
+    const tmpVault = fs.mkdtempSync(path.join(os.tmpdir(), "hermes-sessionid-early-vault-"));
+    const fakeHermes = path.join(tmpVault, "fake-hermes.js");
+    // The agent accepts the prompt but never answers it, so the turn stays open for the whole test.
+    fs.writeFileSync(
+      fakeHermes,
+      `#!/usr/bin/env node
+const readline = require("node:readline");
+if (process.argv.includes("--print-runtime-command")) {
+  console.log(JSON.stringify([process.execPath, "-e", "// hermes_bootstrap; runpy.run_module('hermes')"]));
+  process.exit(0);
+}
+let sessionSeq = 0;
+const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+rl.on("line", (line) => {
+  if (!line.trim()) return;
+  let msg;
+  try { msg = JSON.parse(line); } catch { return; }
+  const reply = (result) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result }) + "\\n");
+  if (msg.method === "initialize") {
+    reply({ protocolVersion: 1, agentInfo: { name: "hermes", version: "1.0.0" }, agentCapabilities: {} });
+  } else if (msg.method === "session/new") {
+    const sid = "sess-" + (++sessionSeq);
+    reply({ sessionId: sid, models: { currentModelId: "openai/gpt-5.4", availableModels: [{ modelId: "openai/gpt-5.4", name: "GPT-5.4" }] }, modes: { currentModeId: "default", availableModes: [{ id: "default", name: "Manual" }] } });
+  } else if (msg.method === "session/set_mode") {
+    reply({});
+  } else if (msg.method === "session/prompt") {
+    // no reply: the turn is still running
+  } else if (msg.id !== undefined) {
+    reply({});
+  }
+});
+`,
+      { mode: 0o755 },
+    );
+
+    const shim = createObsidianVscodeShim({
+      vaultBasePath: tmpVault,
+      vaultName: "SessionIdEarlyVault",
+      getSettings: () => ({
+        path: fakeHermes,
+        environment: {},
+        autoStart: true,
+        notifications: "all",
+      }),
+    });
+
+    const core = activateHermesCore({ vscodeShim: shim, extensionPath: tmpVault });
+
+    const started = await Promise.race([
+      core.sendPromptWithId("Help me close out phase 12 of the ttm project"),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("sendPromptWithId waited for the turn")), 2000)),
+    ]);
+    expect(started).toEqual({ sent: true, sessionId: "sess-1" });
+    // The turn is still open: the id came back before the agent answered.
+    expect(core.currentSessionId()).toBe("sess-1");
+
+    await core.deactivate();
+    fs.rmSync(tmpVault, { recursive: true, force: true });
+  });
 });
 
 describe("chat working folder (project cwd)", () => {
