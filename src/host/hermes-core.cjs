@@ -9010,6 +9010,7 @@ var hs = class extends Error {},
             r.clientId === this.client.id
           )
             return;
+          this.lastOpenError = null;
           this.handBackQueue();
           let i = this.parked.get(e);
           if (i && this.client?.alive && i.clientId === this.client.id) {
@@ -9019,13 +9020,15 @@ var hs = class extends Error {},
           await this.leaveCurrentTurn();
           let n = this.sessionFolderFor(e) ?? (await this.folderFromServer(e)) ?? this.deps.folder();
           if (!n) {
+            this.lastOpenError = "Studio has no working folder for that chat.";
             this.setConnection({ state: "noFolder" });
             return;
           }
           let o;
           try {
             o = await this.ensureClient(n);
-          } catch {
+          } catch (err) {
+            this.lastOpenError = `Could not connect to Hermes: ${ye(err)}`;
             return;
           }
           ((this.session = void 0),
@@ -9083,6 +9086,7 @@ var hs = class extends Error {},
               a instanceof hs
                 ? "Hermes no longer has that session."
                 : `Could not open that session: ${ye(a)}`;
+            this.lastOpenError = c;
             if (
               (this.apply([
                 { op: "clear" },
@@ -35889,5 +35893,7 @@ async function X4() {
     },
     // The chat currently open in the view, or null when none is.
     currentSessionId: () => __activeController?._model.meta.sessionId ?? null,
+    // Why the last openSession failed, in Studio's own words, or null.
+    openError: () => __activeController?.lastOpenError ?? null,
   };
 }

@@ -32,6 +32,8 @@ export interface ActivatedHermesCore {
   hermesBinary: () => string | undefined;
   /** Reopens a saved chat by session id. False when it cannot be opened. */
   openSession: (sessionId: string) => Promise<boolean>;
+  /** Why the last openSession failed, in Studio's own words, or null when there is none. */
+  openError: () => string | null;
   /** Switches the chat view to a tab (chat, learning, memory, capabilities, agents, terminal). */
   showTab: (tab: string) => Promise<boolean>;
   /** Clears the chat view to the state a fresh plugin load shows. Starts no server session. */
@@ -122,6 +124,9 @@ export function activateHermesCore(options: ActivateHermesCoreOptions): Activate
     hermesBinary: () => mod.hermesBinary?.(),
     async openSession(sessionId: string) {
       return (await mod.openSession?.(sessionId)) === true;
+    },
+    openError() {
+      return mod.openError?.() ?? null;
     },
     async showTab(tab: string) {
       return (await mod.showTab?.(tab)) === true;

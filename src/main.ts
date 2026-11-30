@@ -810,6 +810,11 @@ export default class HermesStudioPlugin extends Plugin {
     return this.core.openSession(sessionId);
   }
 
+  /** Why the last openSession failed, in Studio's words, or null. Other plugins call this after a false. */
+  openError(): string | null {
+    return this.core?.openError() ?? null;
+  }
+
   /** Switches the chat view to a tab. Other plugins call this via `app.plugins.plugins["hermes-studio"]`. */
   async showTab(tab: string): Promise<boolean> {
     if (!this.core) return false;

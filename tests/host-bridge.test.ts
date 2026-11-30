@@ -813,3 +813,26 @@ describe("chat working folder (project cwd)", () => {
     fs.rmSync(tmpVault, { recursive: true, force: true });
   });
 });
+
+describe("Hermes Core openError", () => {
+  it("reports why a saved chat could not be opened, and null before any open", async () => {
+    const tmpVault = fs.mkdtempSync(path.join(os.tmpdir(), "hermes-core-open-error-"));
+    const shim = createObsidianVscodeShim({
+      vaultBasePath: tmpVault,
+      vaultName: "OpenErrorVault",
+      getSettings: () => ({
+        path: "/nonexistent/hermes-binary-for-unit-test",
+        environment: {},
+        autoStart: false,
+        notifications: "all",
+      }),
+      resolveWikiLink: () => undefined,
+    });
+    const core = activateHermesCore({ vscodeShim: shim, extensionPath: tmpVault });
+    expect(core.openError()).toBeNull();
+
+    const opened = await core.openSession("local-does-not-exist");
+    expect(opened).toBe(false);
+    expect(core.openError()).toMatch(/^Could not connect to Hermes: /);
+  });
+});
