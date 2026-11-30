@@ -6,3 +6,4 @@ dist/
 pnpm-*.yaml
 .vscode/
 .commandcode/
+.worktrees/
