@@ -8808,7 +8808,7 @@ var hs = class extends Error {},
       await this.newChat();
       // Resolve as soon as the prompt's chat is live, so the caller can save its id before the turn ends.
       // The turn itself keeps running in the background; its result is not awaited here.
-      return new Promise((resolve) => {
+      const result = await new Promise((resolve) => {
         let settled = false;
         const done = (r) => {
           if (!settled) {
@@ -8820,6 +8820,22 @@ var hs = class extends Error {},
           (sent) => done({ sent: sent === true, sessionId: null }),
         ).catch(() => done({ sent: false, sessionId: null }));
       });
+      // A caller's title names the chat in Studio's list. The chat is listed first, because a rename
+      // is refused for a chat the list does not show yet. A failed rename does not stop the send.
+      if (result.sent && result.sessionId && opts?.title) {
+        await this.listSessions().catch(() => {});
+        await this.renameSession(result.sessionId, opts.title);
+      }
+      return result;
+    }
+    /**
+     * Renames a chat by id, through the chat list's own rename (the same path as the list's Rename).
+     * Resolves true when Hermes now shows the new title. A refused rename resolves false, and the
+     * refusal is logged by the rename itself.
+     */
+    async renameSession(sessionId, title) {
+      await this.deps.renameChat?.(sessionId, title);
+      return this.knownTitles.get(sessionId) === title;
     }
     async contextReport() {
       if (this.turn || this.loading || this.probe || this.disposed) return;
@@ -35295,6 +35311,7 @@ function J4(t) {
     m;
   __activeController = l = new gs({
       chatFolder: () => __hostHooks?.chatFolder?.(),
+      renameChat: (sessionId, title) => v?.rename(sessionId, title),
       folder: () => {
         let x = K.workspace.workspaceFolders?.[0];
         return x && x.uri.scheme === "file"
@@ -35893,6 +35910,10 @@ async function X4() {
     },
     // The chat currently open in the view, or null when none is.
     currentSessionId: () => __activeController?._model.meta.sessionId ?? null,
+    // Renames a chat by id, through the chat list's own rename. Resolves true when the title took effect.
+    renameSession: (id2, title) => __activeController?.renameSession(id2, title) ?? Promise.resolve(false),
+    // The title Studio shows for a chat, or undefined when it has not listed one.
+    sessionTitle: (id2) => __activeController?.sessionTitle(id2),
     // Why the last openSession failed, in Studio's own words, or null.
     openError: () => __activeController?.lastOpenError ?? null,
   };

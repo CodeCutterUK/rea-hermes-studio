@@ -40,6 +40,10 @@ export interface ActivatedHermesCore {
   blankChat: () => Promise<boolean>;
   /** The chat currently open in the view, or null when none is. */
   currentSessionId: () => string | null;
+  /** Renames a chat by id, through the chat list's own rename. Resolves true when the title took effect. */
+  renameSession: (sessionId: string, title: string) => Promise<boolean>;
+  /** The title Studio shows for a chat, or undefined when it has not listed one. */
+  sessionTitle: (sessionId: string) => string | undefined;
   /** The open-file context a send would attach now: a new chat includes it, a mid-chat send only if opted in. */
   attachEditorContextFor: (attachments?: unknown[]) => unknown;
   __setTurnForTest: (n: number) => void;
@@ -136,6 +140,12 @@ export function activateHermesCore(options: ActivateHermesCoreOptions): Activate
     },
     currentSessionId() {
       return mod.currentSessionId?.() ?? null;
+    },
+    async renameSession(sessionId: string, title: string) {
+      return (await mod.renameSession?.(sessionId, title)) === true;
+    },
+    sessionTitle(sessionId: string) {
+      return mod.sessionTitle?.(sessionId) ?? undefined;
     },
     async deactivate() {
       try {
