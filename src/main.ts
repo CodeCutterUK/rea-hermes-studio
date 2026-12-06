@@ -830,6 +830,20 @@ export default class HermesStudioPlugin extends Plugin {
     return this.core.blankChat();
   }
 
+  /**
+   * Renames a saved chat by id, through the chat list's own rename. Resolves true when the title took
+   * effect. Other plugins call this via `app.plugins.plugins["hermes-studio"]`.
+   */
+  async renameSession(sessionId: string, title: string): Promise<boolean> {
+    if (!this.core) return false;
+    return this.core.renameSession(sessionId, title);
+  }
+
+  /** The title Studio shows for a chat, or undefined when it has not listed that chat yet. */
+  sessionTitle(sessionId: string): string | undefined {
+    return this.core?.sessionTitle(sessionId);
+  }
+
   /** The chat open in the view, or null when none is. */
   currentSessionId(): string | null {
     return this.core?.currentSessionId() ?? null;
