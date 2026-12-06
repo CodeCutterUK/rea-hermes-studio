@@ -785,10 +785,13 @@ export default class HermesStudioPlugin extends Plugin {
    * the text is empty or the core is not active. Other plugins call this via
    * `app.plugins.plugins["hermes-studio"].sendPrompt(text)`.
    */
-  async sendPrompt(text: string, opts?: { skills?: string[]; notePath?: string }): Promise<boolean> {
+  async sendPrompt(
+    text: string,
+    opts?: { skills?: string[]; notePath?: string; title?: string },
+  ): Promise<boolean> {
     if (!this.core) return false;
     await this.prepareChatFolder(opts?.notePath);
-    return this.core.sendPrompt(text, { skills: opts?.skills });
+    return this.core.sendPrompt(text, { skills: opts?.skills, title: opts?.title });
   }
 
   /**
@@ -797,11 +800,11 @@ export default class HermesStudioPlugin extends Plugin {
    */
   async sendPromptWithId(
     text: string,
-    opts?: { skills?: string[]; notePath?: string },
+    opts?: { skills?: string[]; notePath?: string; title?: string },
   ): Promise<{ sent: boolean; sessionId: string | null }> {
     if (!this.core) return { sent: false, sessionId: null };
     await this.prepareChatFolder(opts?.notePath);
-    return this.core.sendPromptWithId(text, { skills: opts?.skills });
+    return this.core.sendPromptWithId(text, { skills: opts?.skills, title: opts?.title });
   }
 
   /** Reopens a saved chat by session id. Resolves false when it cannot be opened. */

@@ -22,11 +22,11 @@ export interface ActivatedHermesCore {
   subscriptions: Array<{ dispose?: () => any }>;
   workspaceStateData: Record<string, any>;
   setMode: (modeId: string) => Promise<void>;
-  sendPrompt: (text: string, opts?: { skills?: string[] }) => Promise<boolean>;
+  sendPrompt: (text: string, opts?: { skills?: string[]; title?: string }) => Promise<boolean>;
   /** Sends like sendPrompt, and returns the id of the chat it went into (null when nothing was sent). */
   sendPromptWithId: (
     text: string,
-    opts?: { skills?: string[] },
+    opts?: { skills?: string[]; title?: string },
   ) => Promise<{ sent: boolean; sessionId: string | null }>;
   /** The hermes binary the chat launches, or undefined when none is found. */
   hermesBinary: () => string | undefined;
@@ -118,10 +118,10 @@ export function activateHermesCore(options: ActivateHermesCoreOptions): Activate
     attachEditorContextFor(attachments: unknown[] = []) {
       return mod.attachEditorContextFor?.(attachments);
     },
-    async sendPrompt(text: string, opts?: { skills?: string[] }) {
+    async sendPrompt(text: string, opts?: { skills?: string[]; title?: string }) {
       return (await mod.sendPrompt?.(text, opts)) === true;
     },
-    async sendPromptWithId(text: string, opts?: { skills?: string[] }) {
+    async sendPromptWithId(text: string, opts?: { skills?: string[]; title?: string }) {
       const r = await mod.sendPromptWithId?.(text, opts);
       return { sent: r?.sent === true, sessionId: r?.sessionId ?? null };
     },
