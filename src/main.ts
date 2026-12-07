@@ -844,6 +844,11 @@ export default class HermesStudioPlugin extends Plugin {
     return this.core?.sessionTitle(sessionId);
   }
 
+  /** Why the last rename was refused, in Studio's own words, or null when it was not. */
+  renameError(): string | null {
+    return this.core?.renameError() ?? null;
+  }
+
   /** The chat open in the view, or null when none is. */
   currentSessionId(): string | null {
     return this.core?.currentSessionId() ?? null;

@@ -44,6 +44,8 @@ export interface ActivatedHermesCore {
   renameSession: (sessionId: string, title: string) => Promise<boolean>;
   /** The title Studio shows for a chat, or undefined when it has not listed one. */
   sessionTitle: (sessionId: string) => string | undefined;
+  /** Why the last rename was refused, in Studio's own words, or null. */
+  renameError: () => string | null;
   /** The open-file context a send would attach now: a new chat includes it, a mid-chat send only if opted in. */
   attachEditorContextFor: (attachments?: unknown[]) => unknown;
   __setTurnForTest: (n: number) => void;
@@ -146,6 +148,9 @@ export function activateHermesCore(options: ActivateHermesCoreOptions): Activate
     },
     sessionTitle(sessionId: string) {
       return mod.sessionTitle?.(sessionId) ?? undefined;
+    },
+    renameError() {
+      return mod.renameError?.() ?? null;
     },
     async deactivate() {
       try {

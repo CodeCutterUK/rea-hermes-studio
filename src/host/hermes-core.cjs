@@ -8834,8 +8834,14 @@ var hs = class extends Error {},
      * refusal is logged by the rename itself.
      */
     async renameSession(sessionId, title) {
+      // The rename is refused for a chat the list does not show yet, so list the chats first.
+      if (!this.listedIds.has(sessionId)) await this.listSessions().catch(() => {});
       await this.deps.renameChat?.(sessionId, title);
       return this.knownTitles.get(sessionId) === title;
+    }
+    /** Why the last rename was refused, in Studio's own words, or null when the last rename took effect. */
+    renameError() {
+      return this.lastRenameError ?? null;
     }
     async contextReport() {
       if (this.turn || this.loading || this.probe || this.disposed) return;
@@ -34007,10 +34013,12 @@ var nu = class {
       }));
       c.code === 0
         ? (this.log(`[ext] ${e} session ${r}: done`),
+          e === "rename" && (this.owner.lastRenameError = null),
           this.publish({ action: e, sessionId: r, ok: !0, message: n() }))
         : (this.log(
             `[ext] hermes ${i.slice(0, 2).join(" ")} ${r}: ${(c.stdout + c.stderr).trim().slice(0, 300)}`,
           ),
+          e === "rename" && (this.owner.lastRenameError = NT(c.stdout, c.stderr)),
           this.publish({
             action: e,
             sessionId: r,
@@ -34022,6 +34030,7 @@ var nu = class {
     }
   }
   fail(e, r, i) {
+    e === "rename" && (this.owner.lastRenameError = i);
     this.publish({ action: e, sessionId: r, ok: !1, message: i });
   }
 };
@@ -35914,6 +35923,8 @@ async function X4() {
     renameSession: (id2, title) => __activeController?.renameSession(id2, title) ?? Promise.resolve(false),
     // The title Studio shows for a chat, or undefined when it has not listed one.
     sessionTitle: (id2) => __activeController?.sessionTitle(id2),
+    // Why the last rename was refused, in Studio's own words, or null.
+    renameError: () => __activeController?.renameError() ?? null,
     // Why the last openSession failed, in Studio's own words, or null.
     openError: () => __activeController?.lastOpenError ?? null,
   };
