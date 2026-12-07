@@ -8,6 +8,10 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 // The published `obsidian` package is types only. Tests run against the local stand-in.
 
 export default defineConfig({
+  test: {
+    // Dev worktrees live under .worktrees/ and hold their own copies of the tests.
+    exclude: ["**/node_modules/**", "**/dist/**", ".worktrees/**"],
+  },
   resolve: {
     alias: {
       obsidian: path.join(root, "tests/mocks/obsidian.ts"),

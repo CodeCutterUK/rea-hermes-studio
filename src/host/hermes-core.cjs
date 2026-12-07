@@ -1,4 +1,4 @@
-// Auto-generated Hermes Studio host core for Obsidian (from v0.6.0)
+// Hermes Studio host core for Obsidian. Hand-maintained: no generator exists, so edit this file directly.
 export function createHermesExtensionModule(__vscodeShim, __hostHooks = {}) {
 var __activeController;
 var __activeHome;
