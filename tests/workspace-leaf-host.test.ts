@@ -11,9 +11,9 @@ function workspace() {
     side,
     source: {
       getLeavesOfType: (type: string) => (type === "side" ? [side] : []),
-      getRightLeaf: () => null,
+      getRightLeaf: (): any => null,
       getLeaf: (kind: any) => {
-        const leaf = {
+        const leaf: any = {
           kind,
           view: { kind: "fresh", payload: undefined as any },
           setViewState: vi.fn(async (state: any) => {
